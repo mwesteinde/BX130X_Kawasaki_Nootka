@@ -169,10 +169,10 @@ END_VAR]]></Declaration>
 	timerMotorOffDelay(IN := NOT motionAllowed, PT := T#500MS);
 	outRobotTurnMotorOff := timerMotorOffDelay.Q;
 	
-	// When motion becomes allowed again, power the motors up
+	// When motion becomes allowed again, power the motors up (not in TEACH or manual mode)
 	rTrigMotionAllowed(CLK := motionAllowed);
 	IF rTrigMotionAllowed.Q THEN
-		IF NOT inRobotInTeach THEN
+		IF NOT inRobotInTeach AND systemState <> E_MachineState.RUNMANUAL THEN
 			motorOnRequest := TRUE;
 		END_IF
 	END_IF
@@ -185,8 +185,9 @@ END_VAR]]></Declaration>
 	IF motorOnRequest THEN
 		motorOnPending := TRUE;
 	END_IF
-	// A motor ON request only stands while motion is allowed, and never in TEACH
-	IF NOT motionAllowed OR inRobotInTeach THEN
+	// A motor ON request only stands while motion is allowed, and never in TEACH or
+	// manual mode: there the operator turns motor power on with A+MOTOR ON on the pendant.
+	IF NOT motionAllowed OR inRobotInTeach OR systemState = E_MachineState.RUNMANUAL THEN
 		motorOnPending := FALSE;
 	END_IF
 	rTrigMotorOn(CLK := motorOnPending AND NOT motorOffSent);
